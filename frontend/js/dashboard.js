@@ -1,23 +1,6 @@
-/**
- * frontend/js/dashboard.js
- * Mini ZooKeeper — Main Dashboard & Lock Management JavaScript
- * 
- * Features:
- * - Simple vanilla JavaScript (no complex frameworks).
- * - Real-time polling via setInterval (every 3 seconds).
- * - File Resource Upload & Selection: Upload shared company files, select them from dropdowns.
- * - Lock-Protected Workspace: View file content; saving strictly requires holding the active OS lock.
- * - Robust error handling (never fake backend success).
- */
-
-// Global configuration
 const API_BASE_URL = "";
-const POLL_INTERVAL_MS = 3000; // Poll backend every 3 seconds
+const POLL_INTERVAL_MS = 3000;
 let pollingTimerId = null;
-
-// ============================================================================
-// 1. Alert Banner & Activity Feed Functions
-// ============================================================================
 
 function showAlert(message, type = "info") {
   const alertBanner = document.getElementById("alert-banner");
@@ -68,13 +51,6 @@ function logActivity(text, badgeType = "info") {
   }
 }
 
-// ============================================================================
-// 2. Resource File Upload & Management
-// ============================================================================
-
-/**
- * Uploads a file to act as a shared resource in Mini ZooKeeper.
- */
 function handleUploadFile() {
   const fileInput = document.getElementById("upload-file-input");
   const uploadBtn = document.getElementById("upload-file-btn");
@@ -105,7 +81,6 @@ function handleUploadFile() {
         logActivity(`UPLOAD: New resource file '${data.filename}' available`, "success");
 
         fileInput.value = "";
-        // Refresh dropdowns and automatically select this uploaded file
         loadResourceFiles(data.filename);
       } else {
         showAlert(`Upload failed: ${data.message}`, "danger");
@@ -120,10 +95,6 @@ function handleUploadFile() {
     });
 }
 
-/**
- * Loads the list of uploaded resource files and populates dropdown selects.
- * @param {string|null} selectFilename - Optional filename to auto-select.
- */
 function loadResourceFiles(selectFilename = null) {
   fetch(`${API_BASE_URL}/api/resources`)
     .then(function(response) {
@@ -136,11 +107,9 @@ function loadResourceFiles(selectFilename = null) {
       const acquireSelect = document.getElementById("acquire-resource-select");
       const workspaceSelect = document.getElementById("workspace-file-select");
 
-      // Remember current selections
       const currentAcquireVal = selectFilename || (acquireSelect ? acquireSelect.value : "");
       const currentWorkspaceVal = selectFilename || (workspaceSelect ? workspaceSelect.value : "");
 
-      // Rebuild acquire dropdown
       if (acquireSelect) {
         acquireSelect.innerHTML = '<option value="">-- Choose an uploaded file (or type custom below) --</option>';
         data.resources.forEach(function(r) {
@@ -153,7 +122,6 @@ function loadResourceFiles(selectFilename = null) {
         if (currentAcquireVal) acquireSelect.value = currentAcquireVal;
       }
 
-      // Rebuild workspace dropdown
       if (workspaceSelect) {
         workspaceSelect.innerHTML = '<option value="">-- Select a resource file to view/work on --</option>';
         data.resources.forEach(function(r) {
@@ -173,13 +141,6 @@ function loadResourceFiles(selectFilename = null) {
     });
 }
 
-// ============================================================================
-// 3. Lock-Protected Workspace (Work on Resource)
-// ============================================================================
-
-/**
- * Loads file content into the workspace textarea.
- */
 function loadWorkspaceFileContent() {
   const select = document.getElementById("workspace-file-select");
   const textarea = document.getElementById("workspace-textarea");
@@ -219,9 +180,6 @@ function loadWorkspaceFileContent() {
     });
 }
 
-/**
- * Saves changes to the resource file. STRICTLY requires active lock handle!
- */
 function handleSaveWorkspaceFile() {
   const select = document.getElementById("workspace-file-select");
   const textarea = document.getElementById("workspace-textarea");
@@ -287,10 +245,6 @@ function handleSaveWorkspaceFile() {
     });
 }
 
-// ============================================================================
-// 4. Lock Acquisition Handler (Connected to POST /api/lock/acquire)
-// ============================================================================
-
 function handleAcquireLock(event) {
   event.preventDefault();
 
@@ -342,12 +296,10 @@ function handleAcquireLock(event) {
         showAlert(`Lock acquired successfully on '${resourceName}'! Handle: ${data.lock_handle}`, "success");
         logActivity(`ACQUIRE: '${clientId}' locked '${resourceName}' (Handle: ${data.lock_handle.substring(0, 12)}...)`, "success");
 
-        // Automatically populate release form for user convenience
         document.getElementById("release-resource-name").value = resourceName;
         document.getElementById("release-client-id").value = clientId;
         document.getElementById("release-lock-handle").value = data.lock_handle;
 
-        // Automatically set workspace file dropdown to this resource and load content
         const wsSelect = document.getElementById("workspace-file-select");
         if (wsSelect) {
           wsSelect.value = resourceName;
@@ -380,10 +332,6 @@ function handleAcquireLock(event) {
       btnText.textContent = "🔒 Request Lock";
     });
 }
-
-// ============================================================================
-// 5. Lock Release Handler (Connected to POST /api/lock/release)
-// ============================================================================
 
 function handleReleaseLock(event) {
   event.preventDefault();
@@ -456,10 +404,6 @@ function handleReleaseLock(event) {
     });
 }
 
-// ============================================================================
-// 6. Quick Resource Status Inspector
-// ============================================================================
-
 function handleInspectStatus() {
   const input = document.getElementById("inspect-resource-name");
   const resultContainer = document.getElementById("inspector-result");
@@ -498,10 +442,6 @@ function handleInspectStatus() {
       showAlert(`Status check failed: Cannot reach backend (${error.message})`, "danger");
     });
 }
-
-// ============================================================================
-// 7. Active Locks Table & Live Polling
-// ============================================================================
 
 function loadActiveLocks() {
   fetch(`${API_BASE_URL}/api/locks`)
@@ -587,7 +527,6 @@ function loadSystemSummary() {
       }
     })
     .catch(function(err) {
-      // Analytics may be empty initially, fail silently
     });
 }
 
@@ -621,30 +560,23 @@ function checkBackendHealth() {
     });
 }
 
-// ============================================================================
-// 8. Page Initialization & Event Listener Binding
-// ============================================================================
 document.addEventListener("DOMContentLoaded", function() {
-  // 1. Initial health and data check
   checkBackendHealth();
   loadActiveLocks();
   loadSystemSummary();
   loadResourceFiles();
 
-  // 2. Set up automated live polling every 3 seconds
   pollingTimerId = setInterval(function() {
     loadActiveLocks();
     loadSystemSummary();
     loadResourceFiles();
   }, POLL_INTERVAL_MS);
 
-  // 3. File upload button listener
   const uploadBtn = document.getElementById("upload-file-btn");
   if (uploadBtn) {
     uploadBtn.addEventListener("click", handleUploadFile);
   }
 
-  // 4. Dropdown change listener in Acquire Lock form
   const acquireSelect = document.getElementById("acquire-resource-select");
   if (acquireSelect) {
     acquireSelect.addEventListener("change", function() {
@@ -659,7 +591,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 
-  // 5. Workspace file selection and buttons
   const wsSelect = document.getElementById("workspace-file-select");
   if (wsSelect) {
     wsSelect.addEventListener("change", loadWorkspaceFileContent);
@@ -675,7 +606,6 @@ document.addEventListener("DOMContentLoaded", function() {
     wsSaveBtn.addEventListener("click", handleSaveWorkspaceFile);
   }
 
-  // 6. Form submissions
   const acquireForm = document.getElementById("acquire-lock-form");
   if (acquireForm) {
     acquireForm.addEventListener("submit", handleAcquireLock);
@@ -686,13 +616,11 @@ document.addEventListener("DOMContentLoaded", function() {
     releaseForm.addEventListener("submit", handleReleaseLock);
   }
 
-  // 7. Inspector button
   const inspectBtn = document.getElementById("inspect-btn");
   if (inspectBtn) {
     inspectBtn.addEventListener("click", handleInspectStatus);
   }
 
-  // 8. Refresh button
   const refreshBtn = document.getElementById("refresh-locks-btn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", function() {
@@ -703,7 +631,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 
-  // 9. Alert close button
   const closeAlertBtn = document.getElementById("alert-close");
   if (closeAlertBtn) {
     closeAlertBtn.addEventListener("click", hideAlert);

@@ -1,8 +1,3 @@
-"""
-tests/test_events_phase4.py
-Unit and Integration Tests for Phase 4: Event Management & Sample Events.
-"""
-
 import unittest
 import os
 import sys
@@ -13,7 +8,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-# Add src to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 from database import Base, get_db
@@ -22,7 +16,6 @@ from lock_adapter import app
 
 class TestEventsPhase4(unittest.TestCase):
     def setUp(self):
-        # Create a temp file SQLite database with WAL mode for isolated testing
         self.db_path = f"/tmp/test_phase4_{uuid.uuid4().hex}.db"
         self.test_engine = create_engine(
             f"sqlite:///{self.db_path}",
@@ -52,8 +45,6 @@ class TestEventsPhase4(unittest.TestCase):
                 pass
 
     def test_auth_login_roles(self):
-        """Tests that approved organizer emails receive ORGANIZER role and others receive CUSTOMER."""
-        # Organizer login
         res_org = self.client.post("/api/auth/login", json={
             "email": "kapilpoddar99999@gmail.com",
             "name": "Kapil Poddar"
@@ -65,7 +56,6 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertIn("organizer.html", data_org["redirect_url"])
         self.assertTrue(len(data_org["access_token"]) > 20)
 
-        # Customer login
         res_cust = self.client.post("/api/auth/login", json={
             "email": "student_jane@college.edu",
             "name": "Jane Student"
@@ -77,14 +67,12 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertIn("events.html", data_cust["redirect_url"])
 
     def test_seed_sample_events(self):
-        """Tests seeding sample events and retrieving published events."""
         res = self.client.post("/api/events/seed")
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertTrue(data["success"])
         self.assertEqual(data["count"], 4)
 
-        # Verify listing published events
         list_res = self.client.get("/api/events")
         self.assertEqual(list_res.status_code, 200)
         events = list_res.json()
@@ -96,7 +84,6 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertEqual(first_event["available_seats"], 30)
 
     def test_create_and_update_event(self):
-        """Tests creating a new event, editing its details, and toggling status."""
         event_payload = {
             "title": "Quantum Computing Symposium",
             "description": "Hardware and algorithm breakthroughs.",
@@ -113,7 +100,6 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertEqual(event["status"], "DRAFT")
         self.assertEqual(event["total_seats"], 20)
 
-        # Update event metadata
         update_res = self.client.put(f"/api/events/{event_id}", json={
             "title": "Advanced Quantum Computing Symposium 2026",
             "ticket_price": 175.00
@@ -123,14 +109,11 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertEqual(updated_event["title"], "Advanced Quantum Computing Symposium 2026")
         self.assertEqual(updated_event["ticket_price"], 175.00)
 
-        # Publish event
         status_res = self.client.patch(f"/api/events/{event_id}/status", json={"status": "PUBLISHED"})
         self.assertEqual(status_res.status_code, 200)
         self.assertEqual(status_res.json()["status"], "PUBLISHED")
 
     def test_poster_upload_and_retrieval(self):
-        """Tests uploading an event poster and retrieving it."""
-        # Create an event first
         event_res = self.client.post("/api/events", json={
             "title": "Poster Test Event",
             "venue": "Hall A",
@@ -141,7 +124,6 @@ class TestEventsPhase4(unittest.TestCase):
         })
         event_id = event_res.json()["id"]
 
-        # Upload poster
         fake_image_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4"
         upload_res = self.client.post(
             f"/api/events/{event_id}/poster",
@@ -152,7 +134,6 @@ class TestEventsPhase4(unittest.TestCase):
         self.assertTrue(upload_data["success"])
         self.assertIn("poster", upload_data["poster_url"])
 
-        # Retrieve poster
         get_poster_res = self.client.get(f"/api/events/{event_id}/poster")
         self.assertEqual(get_poster_res.status_code, 200)
         self.assertEqual(get_poster_res.content, fake_image_bytes)

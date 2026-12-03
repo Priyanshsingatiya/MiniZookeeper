@@ -14,7 +14,6 @@
 <body>
   <div id="navbar-placeholder"></div>
 
-  <!-- Access Denied notice for Customers & Guests -->
   <div id="accessDeniedNotice" style="display: none; max-width: 580px; margin: 6rem auto; text-align: center; padding: 3rem 2rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);">
     <div style="font-size: 3.5rem; margin-bottom: 1rem;">🔒</div>
     <h2 id="deniedTitle" style="font-size: 1.75rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.6rem;">Sign In Required</h2>
@@ -32,10 +31,8 @@
     </div>
   </div>
 
-  <!-- Main Activity Container (Organizer Only) -->
   <div id="activityMainContainer" class="events-page-fullscreen" style="display: none;">
     
-    <!-- Page Header & Action Controls -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.75rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.5rem;">
       <div>
         <h1 style="font-size: 2rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.3rem;">
@@ -46,7 +43,6 @@
         </p>
       </div>
 
-      <!-- Action Controls & Host Subnav -->
       <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
         <div class="admin-subnav">
           <a href="organizer.html" class="admin-subnav-btn">
@@ -71,7 +67,6 @@
       </div>
     </div>
 
-    <!-- Status Legend -->
     <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 0.75rem 1.25rem; background: var(--card-inner); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
       <span style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-right: 0.5rem;">
         Status Legend:
@@ -86,7 +81,6 @@
       </div>
     </div>
 
-    <!-- Activity Log Card -->
     <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
       <div style="padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--card-inner);">
         <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin: 0;">
@@ -94,26 +88,22 @@
         </h2>
       </div>
 
-      <!-- Loading State -->
       <div class="state-box" id="loading-state" style="display: none; padding: 3rem 1.5rem;">
         <div style="font-size: 2rem; margin-bottom: 0.5rem;">⏳</div>
         <p style="margin: 0; font-size: 1rem; color: var(--text-secondary);">Loading activity records from server...</p>
       </div>
 
-      <!-- Error State -->
       <div class="alert alert-danger" id="error-state" style="display: none; margin: 1.5rem; padding: 1.25rem; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171;">
         <strong>Error:</strong> <span id="error-message">Unable to load logs.</span>
         <button class="btn btn-sm btn-secondary" style="margin-left: 1rem;" id="btn-retry">Retry</button>
       </div>
 
-      <!-- Empty State -->
       <div class="state-box" id="empty-state" style="display: none; padding: 4rem 1.5rem;">
         <div style="font-size: 3rem; margin-bottom: 0.75rem;">📋</div>
         <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.4rem;">No Activity Records Found</h3>
         <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">Lock requests will appear here once clients or concurrent threads start requesting locks.</p>
       </div>
 
-      <!-- Data Table Container -->
       <div id="table-container" style="overflow-x: auto;">
         <table class="table" style="font-size: 0.92rem; margin: 0;">
           <thead>
@@ -130,7 +120,6 @@
             </tr>
           </thead>
           <tbody id="activity-table-body">
-            <!-- Dynamic rows will be inserted here by JavaScript -->
           </tbody>
         </table>
       </div>
@@ -142,7 +131,6 @@
   <script>
     renderNavbar("organizer");
 
-    // Enforce role check
     const currentUser = getUser();
     if (!currentUser || currentUser.role !== "ORGANIZER") {
       const isCustomer = currentUser && currentUser.role === "CUSTOMER";

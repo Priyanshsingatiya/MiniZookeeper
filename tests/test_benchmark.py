@@ -1,8 +1,3 @@
-"""
-tests/test_benchmark.py
-Tests for src/benchmark.py
-"""
-
 import os
 import shutil
 import unittest

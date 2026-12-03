@@ -1,9 +1,3 @@
-"""
-tests/test_payment_workflow.py
-Phase 6: Verification of Booking Confirmation, Payment Verification, QR Code Ticket Generation,
-and Organizer Analytics.
-"""
-
 import unittest
 import os
 import sys
@@ -13,7 +7,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-# Add src to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 from database import Base, get_db, Event, Seat, User
@@ -40,7 +33,6 @@ class TestPaymentWorkflow(unittest.TestCase):
         app.dependency_overrides[get_db] = override_get_db
         self.client = TestClient(app)
 
-        # Seed data
         db = self.TestSessionLocal()
         user = User(name="Alice Walker", email="alice@example.com", role="CUSTOMER")
         db.add(user)
@@ -80,8 +72,6 @@ class TestPaymentWorkflow(unittest.TestCase):
                 pass
 
     def test_complete_booking_payment_and_qr_flow(self):
-        """Tests reserving seats, verifying payment, and retrieving QR code ticket."""
-        # 1. Reserve seats
         reserve_res = self.client.post("/api/bookings/reserve", json={
             "user_id": self.user_id,
             "event_id": self.event_id,
@@ -94,11 +84,9 @@ class TestPaymentWorkflow(unittest.TestCase):
         booking_id = res_data["booking_id"]
         self.assertEqual(res_data["total_amount"], 240.0)
 
-        # 2. Before payment, QR code should return 400
         qr_pre = self.client.get(f"/api/bookings/{booking_id}/ticket-qr")
         self.assertEqual(qr_pre.status_code, 400)
 
-        # 3. Pay for booking
         pay_res = self.client.post(f"/api/bookings/{booking_id}/pay", json={
             "payment_reference": "PAY_RZP_TEST_998877",
             "status": "SUCCESS"
@@ -109,7 +97,6 @@ class TestPaymentWorkflow(unittest.TestCase):
         self.assertEqual(pay_data["booking_status"], "CONFIRMED")
         self.assertEqual(pay_data["payment_status"], "SUCCESS")
 
-        # 4. Seats must now be marked SOLD in database
         db = self.TestSessionLocal()
         s1 = db.query(Seat).filter(Seat.id == self.seats[0]).first()
         s2 = db.query(Seat).filter(Seat.id == self.seats[1]).first()
@@ -117,13 +104,11 @@ class TestPaymentWorkflow(unittest.TestCase):
         self.assertEqual(s2.status, "SOLD")
         db.close()
 
-        # 5. After confirmation, QR code must return image/png
         qr_post = self.client.get(f"/api/bookings/{booking_id}/ticket-qr")
         self.assertEqual(qr_post.status_code, 200)
         self.assertEqual(qr_post.headers["content-type"], "image/png")
         self.assertTrue(len(qr_post.content) > 100)
 
-        # 6. Customer booking history
         history_res = self.client.get(f"/api/users/{self.user_id}/bookings")
         self.assertEqual(history_res.status_code, 200)
         history = history_res.json()
@@ -131,7 +116,6 @@ class TestPaymentWorkflow(unittest.TestCase):
         self.assertEqual(history[0]["booking_status"], "CONFIRMED")
         self.assertIn("ticket-qr", history[0]["ticket_qr_url"])
 
-        # 7. Organizer analytics
         analytics_res = self.client.get("/api/organizer/analytics")
         self.assertEqual(analytics_res.status_code, 200)
         analytics = analytics_res.json()

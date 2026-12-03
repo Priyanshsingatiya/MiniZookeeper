@@ -1,19 +1,7 @@
-/**
- * frontend/js/activity.js
- * Frontend B: Activity Logs Logic for Mini ZooKeeper
- *
- * Fetches actual lock activity records from Backend B using fetch()
- * and handles Loading, Error, Empty, and Success states.
- */
-
-// API Base URL configuration:
-// If page is served by the backend, use window.location.origin.
-// If opened directly from disk (file://), fall back to local FastAPI server on port 8000.
 const API_BASE_URL = window.location.origin.startsWith("http")
   ? window.location.origin
   : "http://127.0.0.1:8000";
 
-// DOM Elements
 const tableBody = document.getElementById("activity-table-body");
 const loadingState = document.getElementById("loading-state");
 const errorState = document.getElementById("error-state");
@@ -25,9 +13,6 @@ const lastUpdatedText = document.getElementById("last-updated-text");
 const btnRefresh = document.getElementById("btn-refresh");
 const btnRetry = document.getElementById("btn-retry");
 
-/**
- * Returns a styled HTML status badge for the given status string.
- */
 function getStatusBadge(status) {
   const normalized = (status || "").toLowerCase().trim();
   let badgeClass = "badge-failed";
@@ -50,9 +35,6 @@ function getStatusBadge(status) {
   return `<span class="status-badge ${badgeClass}">${displayLabel}</span>`;
 }
 
-/**
- * Formats ISO timestamp strings into clean, readable time (HH:MM:SS.mmm).
- */
 function formatTime(isoString) {
   if (!isoString) return "-";
   try {
@@ -68,9 +50,6 @@ function formatTime(isoString) {
   }
 }
 
-/**
- * Shows or hides the loading spinner and disables the refresh button.
- */
 function setLoading(isLoading) {
   if (isLoading) {
     loadingState.style.display = "block";
@@ -84,9 +63,6 @@ function setLoading(isLoading) {
   }
 }
 
-/**
- * Displays an error banner with a message and retry button.
- */
 function showError(messageText) {
   loadingState.style.display = "none";
   emptyState.style.display = "none";
@@ -95,13 +71,9 @@ function showError(messageText) {
   errorMessage.textContent = messageText;
 }
 
-/**
- * Renders the fetched list of log records into the table.
- */
 function renderLogs(logs) {
   tableBody.innerHTML = "";
 
-  // Handle empty log list
   if (!logs || logs.length === 0) {
     tableContainer.style.display = "none";
     emptyState.style.display = "block";
@@ -109,7 +81,6 @@ function renderLogs(logs) {
     return;
   }
 
-  // Display table and update count
   emptyState.style.display = "none";
   tableContainer.style.display = "block";
   logCountBadge.textContent = `${logs.length} records`;
@@ -143,9 +114,6 @@ function renderLogs(logs) {
   }
 }
 
-/**
- * Fetches real activity logs from the Backend B API endpoint: GET /analytics/logs
- */
 async function fetchActivityLogs() {
   setLoading(true);
 
@@ -161,7 +129,6 @@ async function fetchActivityLogs() {
     setLoading(false);
     renderLogs(data);
 
-    // Update timestamp
     const now = new Date();
     lastUpdatedText.textContent = `Updated at ${now.toLocaleTimeString()}`;
   } catch (err) {
@@ -172,7 +139,6 @@ async function fetchActivityLogs() {
   }
 }
 
-// Event Listeners
 if (btnRefresh) {
   btnRefresh.addEventListener("click", fetchActivityLogs);
 }
@@ -181,5 +147,4 @@ if (btnRetry) {
   btnRetry.addEventListener("click", fetchActivityLogs);
 }
 
-// Initial fetch when page loads
 window.addEventListener("DOMContentLoaded", fetchActivityLogs);

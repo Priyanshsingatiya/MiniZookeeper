@@ -1,16 +1,9 @@
-"""
-src/benchmark.py
-Backend B: Performance Benchmarking and Chart Generation for Mini ZooKeeper
-"""
-
 import os
 import sys
 from pathlib import Path
 
-# Ensure project root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# Set writable cache directory for Matplotlib in restricted environments
 os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib"
 
 import csv
@@ -26,11 +19,6 @@ from src.telemetry import emit_event
 
 
 def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, timeout_seconds=0.15):
-    """
-    Worker process simulation:
-    Tries to acquire the atomic lock using os.O_CREAT | os.O_EXCL.
-    Logs wait times, timeouts, and hold times using telemetry.
-    """
     for i in range(attempts):
         request_id = f"p{process_id}-req{i}"
         client_id = f"process-{process_id}"
@@ -40,21 +28,17 @@ def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, ti
         acquired = False
         fd = None
 
-        # Attempt to acquire lock until timeout
         while (time.time() - start_time) < timeout_seconds:
             try:
-                # Atomic lock acquisition using OS syscall
                 fd = os.open(lock_file, os.O_CREAT | os.O_EXCL | os.O_RDWR)
                 acquired = True
                 break
             except FileExistsError:
-                # Lock is currently held by another process; wait briefly and retry
                 time.sleep(0.005)
 
         wait_ms = int((time.time() - start_time) * 1000)
 
         if acquired:
-            # 1. Log acquisition
             emit_event(
                 request_id=request_id,
                 client_id=client_id,
@@ -64,11 +48,9 @@ def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, ti
                 filepath=log_file,
             )
 
-            # Hold the lock while doing simulated work
             time.sleep(hold_seconds)
             hold_ms = int(hold_seconds * 1000)
 
-            # Release the lock by closing and deleting the file
             try:
                 os.close(fd)
                 if os.path.exists(lock_file):
@@ -76,7 +58,6 @@ def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, ti
             except OSError:
                 pass
 
-            # 2. Log release
             emit_event(
                 request_id=request_id,
                 client_id=client_id,
@@ -86,7 +67,6 @@ def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, ti
                 filepath=log_file,
             )
         else:
-            # 3. Log timeout
             emit_event(
                 request_id=request_id,
                 client_id=client_id,
@@ -96,21 +76,16 @@ def worker_task(process_id, attempts, lock_file, log_file, hold_seconds=0.03, ti
                 filepath=log_file,
             )
 
-        # Brief random sleep between requests to simulate realistic client arrival
         time.sleep(random.uniform(0.005, 0.02))
 
 
 def run_benchmark_for_processes(num_processes, attempts_per_proc=5, output_dir="data"):
-    """
-    Runs benchmark with a given number of concurrent processes and records metrics.
-    """
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
     log_file = str(out_path / f"benchmark_p{num_processes}.csv")
     lock_file = str(out_path / f"benchmark_p{num_processes}.lock")
 
-    # Clean up previous run files if present
     if os.path.exists(log_file):
         os.remove(log_file)
     if os.path.exists(lock_file):
@@ -128,22 +103,17 @@ def run_benchmark_for_processes(num_processes, attempts_per_proc=5, output_dir="
     for p in processes:
         p.join()
 
-    # Clean up lock file if leftover
     if os.path.exists(lock_file):
         try:
             os.remove(lock_file)
         except OSError:
             pass
 
-    # Analyze recorded data
     metrics = analyze_logs(log_file)
     return metrics
 
 
 def generate_charts(results, output_dir="data"):
-    """
-    Generates 3 separate Matplotlib charts and 1 unified dashboard.
-    """
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
@@ -152,7 +122,6 @@ def generate_charts(results, output_dir="data"):
     timeouts = [r["timeout_count"] for r in results]
     avg_holds = [r["avg_hold_ms"] for r in results]
 
-    # Chart 1: Number of processes vs Average Waiting Time
     plt.figure(figsize=(7, 4.5))
     plt.plot(procs, avg_waits, marker="o", color="#2563EB", linewidth=2.5, markersize=8)
     plt.title("Contention: Processes vs Average Waiting Time", fontsize=13, fontweight="bold")
@@ -165,7 +134,6 @@ def generate_charts(results, output_dir="data"):
     plt.savefig(chart1_path, dpi=150)
     plt.close()
 
-    # Chart 2: Number of processes vs Timeout Count
     plt.figure(figsize=(7, 4.5))
     plt.bar([str(p) for p in procs], timeouts, color="#DC2626", width=0.5)
     plt.title("Contention: Processes vs Timeout Count", fontsize=13, fontweight="bold")
@@ -177,7 +145,6 @@ def generate_charts(results, output_dir="data"):
     plt.savefig(chart2_path, dpi=150)
     plt.close()
 
-    # Chart 3: Number of processes vs Average Holding Time
     plt.figure(figsize=(7, 4.5))
     plt.plot(procs, avg_holds, marker="s", color="#16A34A", linewidth=2.5, markersize=8)
     plt.title("Stability: Processes vs Average Holding Time", fontsize=13, fontweight="bold")
@@ -190,7 +157,6 @@ def generate_charts(results, output_dir="data"):
     plt.savefig(chart3_path, dpi=150)
     plt.close()
 
-    # Unified 3-in-1 Dashboard
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.5))
 
     ax1.plot(procs, avg_waits, marker="o", color="#2563EB", linewidth=2)
@@ -228,7 +194,6 @@ def generate_charts(results, output_dir="data"):
 
 
 def run_all_benchmarks():
-    """Runs tests for 1, 2, 4, 8 processes and outputs summary and charts."""
     process_counts = [1, 2, 4, 8]
     results = []
 
@@ -247,7 +212,6 @@ def run_all_benchmarks():
             "avg_hold_ms": metrics["avg_hold_ms"],
         })
 
-    # Save summary CSV
     summary_path = Path("data/benchmark_summary.csv")
     with open(summary_path, mode="w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(results[0].keys()))
@@ -255,7 +219,6 @@ def run_all_benchmarks():
         writer.writerows(results)
     print(f"Benchmark summary saved to {summary_path}")
 
-    # Generate charts
     charts = generate_charts(results)
     print("Generated charts:")
     for name, path in charts.items():

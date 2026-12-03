@@ -1,8 +1,3 @@
-"""
-src/analysis.py
-Backend B: Analytics and Metrics Calculation for Mini ZooKeeper
-"""
-
 import csv
 import math
 from pathlib import Path
@@ -12,7 +7,6 @@ ROOT_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def _resolve_data_path(path_value: str) -> Path:
-    """Resolve a relative data path against cwd or the repository root."""
     p = Path(path_value)
     if not p.exists() and not p.is_absolute():
         candidate = Path(__file__).resolve().parent.parent / p
@@ -22,10 +16,6 @@ def _resolve_data_path(path_value: str) -> Path:
 
 
 def read_logs(filepath="data/locks.csv"):
-    """
-    Reads the CSV log file and returns a list of row dictionaries.
-    Handles missing or empty files gracefully.
-    """
     csv_file = _resolve_data_path(filepath)
     if not csv_file.exists() or csv_file.stat().st_size == 0:
         return []
@@ -39,14 +29,6 @@ def read_logs(filepath="data/locks.csv"):
 
 
 def calculate_metrics(logs):
-    """
-    Calculates summary metrics from the list of log records:
-    - Total requests
-    - Acquisitions, releases, timeouts
-    - Timeout rate
-    - Average, median, and 95th percentile waiting times
-    - Average holding time
-    """
     if not logs:
         return {
             "total_requests": 0,
@@ -60,25 +42,20 @@ def calculate_metrics(logs):
             "avg_hold_ms": 0.0,
         }
 
-    # Count unique requests if request_id is present, otherwise total records
     unique_request_ids = {r["request_id"] for r in logs if r.get("request_id")}
     total_requests = len(unique_request_ids) if unique_request_ids else len(logs)
 
-    # Count occurrences by status
     successful_acquisitions = sum(1 for r in logs if r.get("status") == "acquired")
     released_locks = sum(1 for r in logs if r.get("status") == "released")
     timed_out_requests = sum(1 for r in logs if r.get("status") == "timed_out")
 
-    # Timeout rate (percentage of requests that timed out)
     if total_requests > 0:
         timeout_rate_pct = round((timed_out_requests / total_requests) * 100, 2)
     else:
         timeout_rate_pct = 0.0
 
-    # Extract wait times (in milliseconds)
     wait_times = []
     for r in logs:
-        # Ignore released rows without an explicit wait time
         if r.get("status") == "released" and r.get("wait_ms") in ("", None):
             continue
         val = r.get("wait_ms")
@@ -88,7 +65,6 @@ def calculate_metrics(logs):
             except (ValueError, TypeError):
                 pass
 
-    # Extract hold times (only for released locks)
     hold_times = []
     for r in logs:
         if r.get("status") == "released":
@@ -99,21 +75,17 @@ def calculate_metrics(logs):
                 except (ValueError, TypeError):
                     pass
 
-    # Calculate wait time statistics
     if wait_times:
         avg_wait_ms = round(sum(wait_times) / len(wait_times), 2)
         sorted_waits = sorted(wait_times)
         n = len(sorted_waits)
 
-        # Median calculation
         mid = n // 2
         if n % 2 == 1:
             median_wait_ms = float(sorted_waits[mid])
         else:
             median_wait_ms = round((sorted_waits[mid - 1] + sorted_waits[mid]) / 2.0, 2)
 
-        # 95th Percentile calculation
-        # Index corresponding to 95% of data
         p95_idx = min(n - 1, math.ceil(0.95 * n) - 1)
         p95_wait_ms = float(sorted_waits[p95_idx])
     else:
@@ -121,7 +93,6 @@ def calculate_metrics(logs):
         median_wait_ms = 0.0
         p95_wait_ms = 0.0
 
-    # Calculate hold time statistics
     if hold_times:
         avg_hold_ms = round(sum(hold_times) / len(hold_times), 2)
     else:
@@ -141,30 +112,20 @@ def calculate_metrics(logs):
 
 
 def analyze_logs(filepath="data/locks.csv"):
-    """Convenience helper to read logs and calculate metrics in one call."""
     logs = read_logs(filepath)
     return calculate_metrics(logs)
 
 
-
-
-# =====================================================================
-# Frontend & API Support Functions
-# =====================================================================
-
 def get_recent_logs(limit=20, filepath="data/locks.csv"):
-    """Returns the most recent N log records (newest first)."""
     logs = read_logs(filepath)
     return logs[-limit:][::-1]
 
 
 def get_summary(filepath="data/locks.csv"):
-    """Returns a dictionary of summary metrics."""
     return analyze_logs(filepath)
 
 
 def get_performance_summary(filepath="data/benchmark_summary.csv"):
-    """Reads the benchmark summary CSV and returns a list of dictionaries."""
     csv_file = _resolve_data_path(filepath)
     if not csv_file.exists():
         return []
@@ -183,7 +144,6 @@ def get_performance_summary(filepath="data/benchmark_summary.csv"):
 
 
 def get_charts_info(data_dir="data"):
-    """Returns paths and descriptions for generated benchmark charts."""
     folder = _resolve_data_path(data_dir)
     chart_files = {
         "chart_wait_time.png": "Number of processes vs Average waiting time",
@@ -204,10 +164,6 @@ def get_charts_info(data_dir="data"):
     return available
 
 
-# =====================================================================
-# FastAPI Router (Integrates directly into Backend A's shared FastAPI app)
-# =====================================================================
-
 try:
     from fastapi import APIRouter, HTTPException
     from fastapi.responses import FileResponse
@@ -216,27 +172,22 @@ try:
 
     @analytics_router.get("/logs")
     def api_get_recent_logs(limit: int = 20):
-        """API endpoint: Fetch recent lock activity logs."""
         return get_recent_logs(limit=limit)
 
     @analytics_router.get("/summary")
     def api_get_summary():
-        """API endpoint: Fetch summary statistics."""
         return get_summary()
 
     @analytics_router.get("/performance")
     def api_get_performance():
-        """API endpoint: Fetch benchmark performance results."""
         return get_performance_summary()
 
     @analytics_router.get("/charts")
     def api_list_charts():
-        """API endpoint: List available benchmark chart paths and metadata."""
         return get_charts_info()
 
     @analytics_router.get("/charts/{chart_name}")
     def api_get_chart_image(chart_name: str):
-        """API endpoint: Serve the actual PNG image for the frontend <img> tag."""
         valid_charts = {
             "chart_wait_time.png",
             "chart_timeouts.png",

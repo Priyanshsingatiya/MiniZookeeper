@@ -10,7 +10,6 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* Ticket notch effect */
     .ticket-card::before, .ticket-card::after {
       content: "";
       position: absolute;
@@ -51,7 +50,6 @@
       }
     }
 
-    /* Modal for View Receipt */
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
@@ -85,7 +83,6 @@
   <div id="navbar-placeholder"></div>
 
   <div class="container" style="max-width: 980px; margin: 2rem auto; padding: 0 1.5rem;">
-    <!-- Page Header (Matches Left Screenshot) -->
     <div class="page-header-row" style="margin-bottom: 2rem;">
       <div style="display: flex; align-items: baseline; gap: 0.75rem;">
         <h1 class="page-title" style="font-size: 1.6rem; font-weight: 800;">
@@ -103,7 +100,6 @@
       </div>
     </div>
 
-    <!-- Ticket Cards Container -->
     <div id="ticketsContainer">
       <div class="state-box">
         <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⏳</div>
@@ -112,7 +108,6 @@
     </div>
   </div>
 
-  <!-- View Receipt / Ticket Modal -->
   <div id="receiptModal" class="modal-overlay">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
@@ -121,7 +116,6 @@
       </div>
 
       <div id="receiptModalBody">
-        <!-- Injected dynamically -->
       </div>
     </div>
   </div>
@@ -144,7 +138,6 @@
           }
         }
 
-        // If no user bookings yet, populate sample/fallback tickets matching the screenshot
         if (!userBookings || userBookings.length === 0) {
           userBookings = [
             {
@@ -202,15 +195,12 @@
 
         return `
           <div class="ticket-card">
-            <!-- Left Info Area -->
             <div class="ticket-main">
-              <!-- Date Badge -->
               <div class="ticket-date-box">
                 <div class="ticket-date-month">${month}</div>
                 <div class="ticket-date-day">${day}</div>
               </div>
 
-              <!-- Event Details -->
               <div class="ticket-info">
                 <h2 class="ticket-event-title">${escapeHtml(b.event_title)}</h2>
                 <div class="ticket-event-venue">${escapeHtml(b.venue)}</div>
@@ -232,14 +222,12 @@
               </div>
             </div>
 
-            <!-- Right QR & Action Area -->
             <div class="ticket-aside">
               <div class="ticket-status-pill">
                 <span class="ticket-status-dot"></span>
                 <span>Active / Approved</span>
               </div>
 
-              <!-- High-Contrast QR Code -->
               <div class="ticket-qr-frame">
                 <img src="${qrUrl}" alt="QR Ticket" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${escapeHtml(b.booking_reference)}'">
               </div>

@@ -8,7 +8,6 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <!-- Link to our clean external CSS stylesheet -->
   <link rel="stylesheet" href="css/style.css">
   <script src="js/booking-common.js"></script>
 </head>
@@ -16,12 +15,8 @@
 
   <div id="navbar-placeholder"></div>
 
-  <!-- ===================================================================
-       2. MAIN CONTENT CONTAINER
-       =================================================================== -->
   <main class="main-container">
 
-    <!-- Dashboard Header -->
     <section class="dashboard-header">
       <h1 class="page-title">Distributed Lock Dashboard</h1>
       <p class="page-subtitle">
@@ -29,32 +24,25 @@
       </p>
     </section>
 
-    <!-- Notification / Alert Banner -->
     <div id="alert-banner" class="alert-banner hidden">
       <span id="alert-icon">ℹ️</span>
       <span id="alert-message">Welcome to Mini ZooKeeper Dashboard</span>
       <button id="alert-close" class="alert-close-btn" type="button">&times;</button>
     </div>
 
-    <!-- ===================================================================
-         3. STATS KPI CARDS
-         =================================================================== -->
     <section class="stats-grid">
-      <!-- Card 1: Active Locks -->
       <div class="stat-card">
         <div class="stat-label">Active Locks Held</div>
         <div id="stat-active-locks" class="stat-value">0</div>
         <div class="stat-desc">Resources currently in critical sections</div>
       </div>
 
-      <!-- Card 2: Total Requests -->
       <div class="stat-card">
         <div class="stat-label">Total Requests</div>
         <div id="stat-total-requests" class="stat-value">0</div>
         <div class="stat-desc">Lifetime lock requests handled</div>
       </div>
 
-      <!-- Card 3: System Status -->
       <div class="stat-card">
         <div class="stat-label">System State</div>
         <div id="stat-system-status" class="stat-value text-success">Healthy</div>
@@ -62,10 +50,6 @@
       </div>
     </section>
 
-    <!-- ===================================================================
-         4. RESOURCE MANAGEMENT CONSOLE (ACQUIRE & RELEASE FORMS)
-         =================================================================== -->
-    <!-- Company File Resource Upload Card -->
     <section class="card upload-card">
       <div class="card-header-flex">
         <div>
@@ -88,7 +72,6 @@
 
     <section class="management-grid">
 
-      <!-- Form Card 1: Acquire Lock -->
       <div class="card form-card">
         <div class="card-header-flex">
           <h2 class="card-title">📥 Acquire a Lock</h2>
@@ -148,7 +131,6 @@
         </form>
       </div>
 
-      <!-- Form Card 2: Release Lock -->
       <div class="card form-card">
         <div class="card-header-flex">
           <h2 class="card-title">📤 Release a Lock</h2>
@@ -199,9 +181,6 @@
 
     </section>
 
-    <!-- ===================================================================
-         4B. WORK ON LOCKED RESOURCE (FILE WORKSPACE)
-         =================================================================== -->
     <section class="card workspace-card">
       <div class="card-header-flex">
         <div>
@@ -233,9 +212,6 @@
       </div>
     </section>
 
-    <!-- ===================================================================
-         5. RESOURCE STATUS INSPECTOR
-         =================================================================== -->
     <section class="card status-inspector-card">
       <h2 class="card-title">🔍 Quick Resource Status Inspector</h2>
       <p class="card-subtitle">Check if any resource is currently free or locked before requesting.</p>
@@ -266,12 +242,8 @@
       </div>
     </section>
 
-    <!-- ===================================================================
-         6. ACTIVE LOCKS TABLE & RECENT ACTIVITY
-         =================================================================== -->
     <section class="dashboard-columns">
       
-      <!-- Left Column: Active Locks Table -->
       <div class="card table-card">
         <div class="card-header-flex">
           <div>
@@ -292,7 +264,6 @@
               </tr>
             </thead>
             <tbody id="active-locks-tbody">
-              <!-- Dynamically populated by dashboard.js -->
               <tr class="empty-row">
                 <td colspan="4">No locks are currently held. All resources free!</td>
               </tr>
@@ -301,7 +272,6 @@
         </div>
       </div>
 
-      <!-- Right Column: Recent Activity Feed -->
       <div class="card activity-card">
         <div class="card-header-flex">
           <h2 class="card-title">⏱️ Recent Activity Feed</h2>
@@ -309,7 +279,6 @@
         </div>
         
         <ul id="activity-list" class="activity-list">
-          <!-- Dynamically populated by dashboard.js -->
           <li class="activity-item">
             <span class="activity-badge badge-neutral">INIT</span>
             <span class="activity-text">Dashboard initialized and connected.</span>
@@ -321,16 +290,12 @@
 
   </main>
 
-  <!-- ===================================================================
-       7. FOOTER
-       =================================================================== -->
   <footer class="footer">
     <div class="footer-container">
       <p>Mini ZooKeeper — Distributed Lock Service &copy; 2026. Built with Python & Vanilla JS.</p>
     </div>
   </footer>
 
-  <!-- Script for Dashboard Logic -->
   <script>
     renderNavbar("organizer");
   </script>

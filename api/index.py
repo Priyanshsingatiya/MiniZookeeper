@@ -1,5 +1,3 @@
-"""Vercel serverless entrypoint exposing the FastAPI app."""
-
 import os
 import sys
 from pathlib import Path
@@ -14,11 +12,10 @@ for path_entry in (str(ROOT_DIR), str(SRC_DIR)):
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 
-from src.lock_adapter import app  # noqa: E402
+from src.lock_adapter import app
 
 
 class VercelPathRestoreMiddleware:
-    """Restore the original request path from __path added by vercel.json rewrites."""
 
     def __init__(self, asgi_app):
         self.app = asgi_app

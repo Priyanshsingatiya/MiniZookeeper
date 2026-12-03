@@ -1,8 +1,3 @@
-"""
-tests/test_api.py
-Tests for Analytics FastAPI endpoints
-"""
-
 import unittest
 from pathlib import Path
 
@@ -15,7 +10,6 @@ from src.analysis import analytics_router
 class TestAnalyticsAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Create a shared FastAPI test app including our analytics router
         cls.app = FastAPI(title="Mini ZooKeeper Shared App")
         cls.app.include_router(analytics_router)
         cls.client = TestClient(cls.app)
@@ -47,7 +41,6 @@ class TestAnalyticsAPI(unittest.TestCase):
         self.assertIn("chart_wait_time.png", names)
 
     def test_get_chart_image_existing(self):
-        # Check that chart_wait_time.png returns an image
         if Path("data/chart_wait_time.png").exists():
             response = self.client.get("/analytics/charts/chart_wait_time.png")
             self.assertEqual(response.status_code, 200)

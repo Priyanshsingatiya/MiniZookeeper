@@ -1,8 +1,3 @@
-"""
-tests/test_telemetry.py
-Tests for src/telemetry.py
-"""
-
 import os
 import shutil
 import unittest
@@ -40,10 +35,9 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(record["wait_ms"], 1000)
         self.assertEqual(record["hold_ms"], 1000)
 
-        # Check CSV content
         with open(self.csv_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
-        self.assertEqual(len(lines), 2)  # header + 1 row
+        self.assertEqual(len(lines), 2)
         self.assertIn("request_id,client_id,resource_name", lines[0])
         self.assertIn("req-1,worker-1,cart", lines[1])
 
@@ -58,13 +52,12 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(record["wait_ms"], 0)
 
     def test_hold_ms_only_for_released(self):
-        # Event with status 'timed_out' should not keep hold_ms
         event = {
             "request_id": "req-3",
             "client_id": "worker-2",
             "status": "timed_out",
             "wait_ms": 500,
-            "hold_ms": 200,  # should be cleared
+            "hold_ms": 200,
         }
         record = record_event(event, filepath=str(self.csv_path))
         self.assertEqual(record["hold_ms"], "")
@@ -134,11 +127,9 @@ class TestConcurrentLogging(unittest.TestCase):
         for p in procs:
             p.join()
 
-        # Verify all records were written without corruption
         with open(self.csv_path, "r", encoding="utf-8") as f:
             lines = [line.strip() for line in f if line.strip()]
 
-        # 1 header + 4 * 25 = 101 lines
         self.assertEqual(len(lines), 1 + (num_processes * records_per_proc))
 
 

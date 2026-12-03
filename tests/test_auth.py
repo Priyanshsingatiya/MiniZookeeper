@@ -1,8 +1,3 @@
-"""
-tests/test_auth.py
-Verification tests for Phase 3: Google Auth & Role-Based Authorization.
-"""
-
 import unittest
 from datetime import datetime, timezone
 from fastapi import FastAPI, Depends
@@ -24,13 +19,11 @@ from src.auth import (
 class TestAuthPhase3(unittest.TestCase):
 
     def setUp(self):
-        # In-memory test DB with check_same_thread disabled for Starlette async threads
         self.engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, echo=False)
         Base.metadata.create_all(bind=self.engine)
         self.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=self.engine)
         self.db = self.SessionLocal()
 
-        # Dummy FastAPI app to test role dependencies
         self.app = FastAPI()
 
         def override_get_db():
@@ -61,12 +54,10 @@ class TestAuthPhase3(unittest.TestCase):
         self.engine.dispose()
 
     def test_role_determination(self):
-        """Verify role is strictly assigned based on approved whitelist or full name 'zookeeper'."""
         self.assertEqual(determine_user_role("kapilpoddar99999@gmail.com"), "ORGANIZER")
         self.assertEqual(determine_user_role("admin@zookeeper.com"), "ORGANIZER")
         self.assertEqual(determine_user_role("random.customer@gmail.com"), "CUSTOMER")
         self.assertEqual(determine_user_role("student@college.edu"), "CUSTOMER")
-        # Name or password "zookeeper" grants ORGANIZER regardless of email domain
         self.assertEqual(determine_user_role("anyone@gmail.com", name="zookeeper"), "ORGANIZER")
         self.assertEqual(determine_user_role("test@college.edu", name="ZooKeeper"), "ORGANIZER")
         self.assertEqual(determine_user_role("student@test.com", name="ZOOKEEPER"), "ORGANIZER")
@@ -75,7 +66,6 @@ class TestAuthPhase3(unittest.TestCase):
         self.assertEqual(determine_user_role("customer@test.com", name="Alice Customer", password="secret"), "CUSTOMER")
 
     def test_token_creation_and_validation(self):
-        """Verify valid JWT tokens decode and invalid tokens reject."""
         token = create_access_token(user_id=42, email="alice@test.com", role="CUSTOMER")
         self.assertIsInstance(token, str)
 
@@ -85,13 +75,11 @@ class TestAuthPhase3(unittest.TestCase):
         self.assertEqual(payload["role"], "CUSTOMER")
 
     def test_unauthenticated_request_blocked(self):
-        """Verify endpoints requiring login return 401 Unauthorized without token."""
         resp = self.client.get("/test/customer-only")
         self.assertEqual(resp.status_code, 401)
         self.assertIn("Authentication required", resp.json()["detail"])
 
     def test_customer_allowed_on_customer_endpoints(self):
-        """Verify customer can access customer-allowed routes."""
         customer = create_or_get_user(self.db, "bob@customer.com", "Bob Customer", role="CUSTOMER")
         token = create_access_token(customer.id, customer.email, customer.role)
 
@@ -101,7 +89,6 @@ class TestAuthPhase3(unittest.TestCase):
         self.assertEqual(resp.json()["role"], "CUSTOMER")
 
     def test_customer_forbidden_from_organizer_endpoints(self):
-        """CRITICAL SECURITY TEST: Customer attempting to access organizer endpoint must get 403 Forbidden."""
         customer = create_or_get_user(self.db, "eve@customer.com", "Eve Hacker", role="CUSTOMER")
         token = create_access_token(customer.id, customer.email, customer.role)
 
@@ -111,7 +98,6 @@ class TestAuthPhase3(unittest.TestCase):
         self.assertIn("Organizer privileges required", resp.json()["detail"])
 
     def test_organizer_allowed_on_organizer_endpoints(self):
-        """Verify approved organizer is granted access."""
         organizer = create_or_get_user(self.db, "kapilpoddar99999@gmail.com", "Kapil Organizer", role="ORGANIZER")
         token = create_access_token(organizer.id, organizer.email, organizer.role)
 

@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="js/booking-common.js"></script>
   <style>
-    /* Tab Switcher Buttons */
     .view-tab-btn {
       background: var(--card-inner);
       border: 1px solid var(--border-color);
@@ -35,7 +34,6 @@
       color: var(--text-primary);
     }
 
-    /* KPI Cards */
     .kpi-card {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
@@ -68,7 +66,6 @@
       color: var(--text-muted);
     }
 
-    /* Modal Styling */
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
@@ -114,9 +111,6 @@
 <body>
   <div id="navbar-placeholder"></div>
 
-  <!-- =====================================================================
-       ACCESS DENIED / SIGN IN NOTICE (Shown if customer or guest opens this page)
-       ===================================================================== -->
   <div id="accessDeniedNotice" style="display: none; max-width: 580px; margin: 6rem auto; text-align: center; padding: 3rem 2rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);">
     <div style="font-size: 3.5rem; margin-bottom: 1rem;">🔒</div>
     <h2 id="deniedTitle" style="font-size: 1.75rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.6rem;">Sign In Required</h2>
@@ -134,11 +128,7 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       ORGANIZER / HOST MAIN CONTENT
-       ===================================================================== -->
   <div id="organizerMainContent" class="events-page-fullscreen" style="display: none;">
-    <!-- Page Header & Action Controls -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.5rem;">
       <div>
         <h1 style="font-size: 2rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.3rem;">
@@ -149,7 +139,6 @@
         </p>
       </div>
 
-      <!-- Quick Action Controls -->
       <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
         <button onclick="switchView('events')" id="tabBtnEvents" class="view-tab-btn active">
           🎪 Event Catalogs & Revenue
@@ -169,11 +158,7 @@
       </div>
     </div>
 
-    <!-- ===================================================================
-         VIEW 1: EVENT MANAGEMENT & REVENUE (Default Active View for Hosts)
-         =================================================================== -->
     <div id="eventsView">
-      <!-- 4 KPI Metric Cards -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
         <div class="kpi-card">
           <div class="kpi-label">Total Verified Revenue</div>
@@ -200,7 +185,6 @@
         </div>
       </div>
 
-      <!-- Managed Events Table Card -->
       <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
         <div style="padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--card-inner);">
           <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary);">🎪 Managed Event Catalogs</h2>
@@ -234,13 +218,8 @@
       </div>
     </div>
 
-    <!-- ===================================================================
-         VIEW 2: DISTRIBUTED LOCK TELEMETRY & CLUSTER OVERVIEW
-         =================================================================== -->
     <div id="telemetryView" style="display: none;">
-      <!-- Top Grid: Latency Chart + ZooKeeper Nodes -->
       <div class="telemetry-grid-top">
-        <!-- Card 1: Distributed Lock Latency Canvas -->
         <div class="latency-card">
           <div class="latency-header">
             <span class="latency-title" style="font-size: 1.15rem; font-weight: 800;">Distributed Lock Latency</span>
@@ -250,10 +229,8 @@
             </div>
           </div>
 
-          <!-- High-Tech Area Canvas -->
           <div class="latency-canvas-container" style="height: 240px;">
             <canvas id="latencyCanvas" width="580" height="240" style="width: 100%; height: 100%;"></canvas>
-            <!-- Hover Tooltip -->
             <div id="canvasTooltip" style="position: absolute; top: 38px; left: 340px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; color: var(--text-primary); pointer-events: none; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 6px;">
               <span style="color: var(--text-muted);">Tooltip</span>
               <span style="color: var(--purple-primary); font-weight: 700;">● Rate: 500ms</span>
@@ -261,11 +238,9 @@
           </div>
         </div>
 
-        <!-- Card 2: Active ZooKeeper Nodes Grid -->
         <div class="nodes-card">
           <div class="nodes-title" style="font-size: 1.15rem; font-weight: 800;">Active ZooKeeper Nodes</div>
           <div class="nodes-grid">
-            <!-- Node 1 (Leader) -->
             <div class="node-item leader">
               <div>
                 <div class="node-name">zk-node-1</div>
@@ -274,7 +249,6 @@
               <span class="pulse-wave" title="Consensus Heartbeat Healthy">ﮩـ٨ـ</span>
             </div>
 
-            <!-- Node 2 (Follower) -->
             <div class="node-item">
               <div>
                 <div class="node-name">zk-node-2</div>
@@ -283,7 +257,6 @@
               <span class="pulse-wave" title="Heartbeat ACK Received">ﮩـ٨ـ</span>
             </div>
 
-            <!-- Node 3 (Follower) -->
             <div class="node-item">
               <div>
                 <div class="node-name">zk-node-3</div>
@@ -292,7 +265,6 @@
               <span class="pulse-wave" title="Heartbeat ACK Received">ﮩـ٨ـ</span>
             </div>
 
-            <!-- Node 4 (Follower) -->
             <div class="node-item">
               <div>
                 <div class="node-name">zk-node-4</div>
@@ -301,7 +273,6 @@
               <span class="pulse-wave" title="Heartbeat ACK Received">ﮩـ٨ـ</span>
             </div>
 
-            <!-- Node 5 (Follower) -->
             <div class="node-item" style="grid-column: 1 / -1; max-width: 48%;">
               <div>
                 <div class="node-name">zk-node-5</div>
@@ -313,7 +284,6 @@
         </div>
       </div>
 
-      <!-- Bottom Card: Real-time Seat Lock Acquisition Logs (Terminal) -->
       <div class="terminal-card" style="margin-top: 1.5rem;">
         <div class="terminal-header">
           <div class="terminal-title">
@@ -339,9 +309,6 @@
 
   </div>
 
-  <!-- =====================================================================
-       CREATE NEW EVENT MODAL FORM (Organizer Exclusive)
-       ===================================================================== -->
   <div id="createEventModal" class="modal-overlay">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
@@ -411,9 +378,6 @@
   <script>
     renderNavbar("organizer");
 
-    // -----------------------------------------------------------------------
-    // Role Verification Check
-    // -----------------------------------------------------------------------
     const currentUser = getUser();
     if (!currentUser || currentUser.role !== "ORGANIZER") {
       const isCustomer = currentUser && currentUser.role === "CUSTOMER";
@@ -452,9 +416,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // View Switcher (Events & Revenue vs Telemetry)
-    // -----------------------------------------------------------------------
     function switchView(viewName) {
       const telView = document.getElementById("telemetryView");
       const evView = document.getElementById("eventsView");
@@ -476,9 +437,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // Canvas Latency Curve Drawing
-    // -----------------------------------------------------------------------
     function drawLatencyChart() {
       const canvas = document.getElementById("latencyCanvas");
       if (!canvas) return;
@@ -614,9 +572,6 @@
       drawLatencyChart();
     });
 
-    // -----------------------------------------------------------------------
-    // Terminal Log Streaming
-    // -----------------------------------------------------------------------
     async function pollLockTerminal() {
       try {
         const res = await authFetch("/api/locks");
@@ -639,9 +594,6 @@
       } catch (e) {}
     }
 
-    // -----------------------------------------------------------------------
-    // Event Management View Handlers
-    // -----------------------------------------------------------------------
     async function loadEventsManagement() {
       try {
         const [anRes, evRes] = await Promise.all([
@@ -764,7 +716,6 @@
       }
     }
 
-    // Startup
     window.addEventListener("load", () => {
       if (currentUser && currentUser.role === "ORGANIZER") {
         setInterval(pollLockTerminal, 3000);

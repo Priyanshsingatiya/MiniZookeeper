@@ -1,14 +1,5 @@
-/**
- * frontend/js/booking-common.js
- * Common Utilities, Authentication State, Navbar Rendering, and API Helpers.
- * Matches exact UI specification from user's reference mockup.
- */
-
 const API_BASE = "";
 
-// --------------------------------------------------------------------------
-// Theme State Management (Dark Mode & Warm Orange/Beige Light Mode)
-// --------------------------------------------------------------------------
 function getTheme() {
   return localStorage.getItem("minizoo_theme") || "dark";
 }
@@ -25,29 +16,22 @@ function toggleTheme() {
   localStorage.setItem("minizoo_theme", nextTheme);
   document.documentElement.setAttribute("data-theme", nextTheme);
 
-  // Update button icon & text if navbar is rendered
   const iconSpan = document.getElementById("themeToggleIcon");
   const textSpan = document.getElementById("themeToggleText");
   if (iconSpan) iconSpan.innerText = nextTheme === "light" ? "🌙" : "☀️";
   if (textSpan) textSpan.innerText = nextTheme === "light" ? "Dark Theme" : "Orange & Beige";
 
-  // Notify page specific listeners (e.g., canvas redraw on organizer page)
   window.dispatchEvent(new CustomEvent("themechanged", { detail: { theme: nextTheme } }));
 }
 
-// Apply theme as early as possible
 initTheme();
 
-// --------------------------------------------------------------------------
-// Auth State Management
-// --------------------------------------------------------------------------
 function getUser() {
   try {
     const raw = localStorage.getItem("minizoo_user");
     if (raw) return JSON.parse(raw);
   } catch (e) {}
 
-  // Null by default when visitor has not logged in yet
   return null;
 }
 
@@ -70,9 +54,6 @@ function logout() {
   window.location.href = "login.html";
 }
 
-// --------------------------------------------------------------------------
-// Authenticated Fetch Helper
-// --------------------------------------------------------------------------
 async function authFetch(url, options = {}) {
   const token = getToken();
   const headers = options.headers || {};
@@ -86,9 +67,6 @@ async function authFetch(url, options = {}) {
   return fetch(url, options);
 }
 
-// --------------------------------------------------------------------------
-// Global Navigation Bar Rendering (Matches User Screenshot Navbar)
-// --------------------------------------------------------------------------
 function renderNavbar(activePage = "") {
   const placeholder = document.getElementById("navbar-placeholder");
   if (!placeholder) return;
@@ -104,12 +82,10 @@ function renderNavbar(activePage = "") {
   placeholder.innerHTML = `
     <header class="navbar">
       <div class="nav-container">
-        <!-- Brand -->
         <a href="events.html" class="nav-brand">
           <span>Mini ZooKeeper</span>
         </a>
 
-        <!-- Center Nav Tabs -->
         <nav class="nav-links">
           <a href="events.html" class="nav-link ${activePage === 'events' ? 'active' : ''}">Events</a>
           <a href="my-bookings.html" class="nav-link ${activePage === 'tickets' || activePage === 'bookings' ? 'active' : ''}">My Tickets</a>
@@ -120,16 +96,13 @@ function renderNavbar(activePage = "") {
           ` : ''}
         </nav>
 
-        <!-- Right Controls: Theme Toggle & User Account -->
         <div class="nav-right-actions" style="display: flex; align-items: center; gap: 0.85rem;">
-          <!-- Light/Dark Theme Switcher (Orange & Beige Contrast) -->
           <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn" title="Toggle between Dark and Orange & Beige Light theme">
             <span id="themeToggleIcon">${currentTheme === 'light' ? '🌙' : '☀️'}</span>
             <span id="themeToggleText">${currentTheme === 'light' ? 'Dark Mode' : 'Orange & Beige'}</span>
           </button>
 
           ${isLoggedIn ? `
-            <!-- Logged-in User Widget -->
             <div class="nav-user-container" style="position: relative; display: flex; align-items: center; gap: 0.75rem;">
               <div class="nav-user" onclick="toggleUserDropdown(event)" title="Account details">
                 <div class="user-details" style="text-align: right; line-height: 1.2;">
@@ -144,12 +117,10 @@ function renderNavbar(activePage = "") {
                 </div>
               </div>
 
-              <!-- Direct Logout Button -->
               <button onclick="logout()" class="nav-logout-btn" title="Sign out" style="background: none; border: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;">
                 Logout
               </button>
 
-              <!-- Dropdown Menu for role switching -->
               <div id="userDropdownMenu" style="display: none; position: absolute; right: 0; top: 120%; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; width: 250px; box-shadow: var(--shadow-md); z-index: 99999; padding: 0.5rem 0;">
                 <div style="padding: 0.6rem 1rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.8rem; color: var(--text-muted);">
                   Signed in as<br><strong style="color: var(--text-primary); font-size: 0.85rem;">${escapeHtml(user.email)}</strong>
@@ -175,7 +146,6 @@ function renderNavbar(activePage = "") {
               </div>
             </div>
           ` : `
-            <!-- Unauthenticated: Show Sign In Button -->
             <a href="login.html" class="btn btn-primary" style="padding: 0.45rem 1.15rem; font-size: 0.88rem; font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: 6px;">
               <span>🔑</span> Sign In
             </a>
@@ -185,7 +155,6 @@ function renderNavbar(activePage = "") {
     </header>
   `;
 
-  // Close dropdown on outside click
   document.addEventListener("click", function(e) {
     const dropdown = document.getElementById("userDropdownMenu");
     if (dropdown && !e.target.closest(".nav-user")) {
@@ -202,9 +171,6 @@ function toggleUserDropdown(e) {
   }
 }
 
-// --------------------------------------------------------------------------
-// Toast Notification
-// --------------------------------------------------------------------------
 function showToast(message, type = "info") {
   let toastContainer = document.getElementById("toast-container");
   if (!toastContainer) {
@@ -242,9 +208,6 @@ function showToast(message, type = "info") {
   }, 4000);
 }
 
-// --------------------------------------------------------------------------
-// Helpers
-// --------------------------------------------------------------------------
 function escapeHtml(str) {
   if (!str) return "";
   return String(str)
@@ -283,9 +246,6 @@ function parseMonthAndDay(isoStr) {
   }
 }
 
-// --------------------------------------------------------------------------
-// Quick Role Switchers for Demo & Viva Evaluation
-// --------------------------------------------------------------------------
 async function switchToOrganizer() {
   try {
     const res = await fetch("/api/auth/login", {

@@ -14,19 +14,12 @@
 <body>
   <div id="navbar-placeholder"></div>
 
-  <!-- Fullscreen Edge-to-Edge Container -->
   <div class="events-page-fullscreen">
-    <!-- Two-Column Master-Detail Split Layout -->
     <div class="events-split-layout">
       
-      <!-- ===================================================================
-           LEFT COLUMN: Vertical Event Timeline & Selection Feed
-           =================================================================== -->
       <div class="timeline-column">
-        <!-- Vertical timeline track line -->
         <div class="timeline-track-line"></div>
 
-        <!-- Dynamic Event Timeline Feed -->
         <div id="eventsTimelineFeed">
           <div class="state-box" style="padding: 3rem 1.5rem; font-size: 1.1rem;">
             <div style="font-size: 2rem; margin-bottom: 0.75rem;">⏳</div>
@@ -35,11 +28,7 @@
         </div>
       </div>
 
-      <!-- ===================================================================
-           RIGHT COLUMN: Grand Auditorium Amphitheater Seating Arena
-           =================================================================== -->
       <div class="seating-arena-panel">
-        <!-- Header: Title, Legend, and Lock Engine Status -->
         <div class="seating-arena-header">
           <div class="seating-arena-title-group">
             <h1 class="seating-arena-title">Interactive Seat Booking</h1>
@@ -67,41 +56,32 @@
           </div>
         </div>
 
-        <!-- Grand Amphitheater Bowl: Balcony Wings, Stage, & Curved Seating Rows -->
         <div class="amphitheater-bowl">
-          <!-- Outer Architectural Tiered Curved Balcony Wings -->
           <svg class="amphi-wings-svg" viewBox="0 0 1100 580">
-            <!-- Left curved balcony tiers -->
             <path class="amphi-wing-path" d="M 170 110 C 80 180, 70 340, 150 490" />
             <path class="amphi-wing-path" d="M 140 130 C 50 200, 40 360, 120 505" />
             <path class="amphi-wing-path" d="M 200 95 C 110 165, 100 320, 180 475" />
-            <!-- Left architectural box dividers -->
             <line x1="105" y1="185" x2="165" y2="160" class="amphi-wing-path" />
             <line x1="65" y1="285" x2="130" y2="270" class="amphi-wing-path" />
             <line x1="75" y1="390" x2="140" y2="375" class="amphi-wing-path" />
 
-            <!-- Right curved balcony tiers -->
             <path class="amphi-wing-path" d="M 930 110 C 1020 180, 1030 340, 950 490" />
             <path class="amphi-wing-path" d="M 960 130 C 1050 200, 1060 360, 980 505" />
             <path class="amphi-wing-path" d="M 900 95 C 990 165, 1000 320, 920 475" />
-            <!-- Right architectural box dividers -->
             <line x1="995" y1="185" x2="935" y2="160" class="amphi-wing-path" />
             <line x1="1035" y1="285" x2="970" y2="270" class="amphi-wing-path" />
             <line x1="1025" y1="390" x2="960" y2="375" class="amphi-wing-path" />
           </svg>
 
-          <!-- Stage Element -->
           <div class="arena-stage-box">
             STAGE
           </div>
 
-          <!-- Central Grand Auditorium Seating Layout (10 Curved Rows) -->
           <div id="arenaSeatingGrid" class="arena-seating-container">
             <div class="state-box" style="padding: 3rem; font-size: 1.15rem;">Loading auditorium seat layout...</div>
           </div>
         </div>
 
-        <!-- Floating Bottom-Right Booking Summary Card -->
         <div id="floatingBookingCard" class="floating-booking-card" style="display: none;">
           <img id="floatingThumb" src="" alt="Event Poster" class="floating-event-thumb" onerror="this.src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800'">
           <div class="floating-event-info">
@@ -146,7 +126,6 @@
 
         renderTimeline(allEvents);
 
-        // Check if query parameter specifies an event ID, or default to first event
         const urlParams = new URLSearchParams(window.location.search);
         const reqId = parseInt(urlParams.get("id"), 10);
         const initialEvent = allEvents.find(e => e.id === reqId) || allEvents[0];
@@ -209,15 +188,12 @@
       activeEvent = allEvents.find(e => e.id === eventId);
       if (!activeEvent) return;
 
-      // Update active highlight in timeline
       document.querySelectorAll(".timeline-item").forEach(item => item.classList.remove("active"));
       const activeEl = document.getElementById(`timeline-item-${eventId}`);
       if (activeEl) activeEl.classList.add("active");
 
-      // Reset selected seats for newly activated event
       selectedSeatIds.clear();
 
-      // Update floating booking card
       const floatingCard = document.getElementById("floatingBookingCard");
       floatingCard.style.display = "flex";
       document.getElementById("floatingThumb").src = activeEvent.poster || "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800";
@@ -225,7 +201,6 @@
       document.getElementById("floatingVenue").innerText = activeEvent.venue;
       updateFloatingPrice();
 
-      // Fetch and render seats for this event
       await loadSeatsForEvent(activeEvent.id);
     }
 
@@ -243,23 +218,10 @@
       }
     }
 
-    /**
-     * Renders a Grand Auditorium Layout with 10 Curved Amphitheater Rows.
-     * Matches the authentic orientation from the user's reference screenshot:
-     * - Left Section (Balcony A): 4 seats
-     * - Aisle
-     * - Center Section (Orchestra): 10 seats
-     * - Aisle
-     * - Right Section (Balcony B): 4 seats
-     * Total = 18 seats per row x 10 rows = 180 auditorium seats.
-     * Real database seats are mapped into the prime Center Orchestra section,
-     * while surrounding seats represent booked auditorium audience members.
-     */
     function renderAuditoriumArena(realSeats) {
       const grid = document.getElementById("arenaSeatingGrid");
       seatObjectMap.clear();
 
-      // Index real database seats
       realSeats.forEach(s => {
         seatObjectMap.set(s.id, s);
       });
@@ -268,12 +230,11 @@
       const leftSeatsCount = 4;
       const centerSeatsCount = 10;
       const rightSeatsCount = 4;
-      const seatsInRow = leftSeatsCount + centerSeatsCount + rightSeatsCount; // 18 seats
+      const seatsInRow = leftSeatsCount + centerSeatsCount + rightSeatsCount;
 
       let realSeatIdx = 0;
       let rowsHtml = "";
 
-      // We assign real database seats to prime center rows (Rows 3, 4, 5, etc.)
       const primeStartRow = Math.max(1, Math.floor((totalRows - Math.ceil(realSeats.length / centerSeatsCount)) / 2));
 
       for (let r = 0; r < totalRows; r++) {
@@ -284,18 +245,15 @@
         let centerDots = "";
         let rightDots = "";
 
-        // Helper to compute amphitheater arc curvature (outer seats curve upwards towards stage)
         const getArcTransform = (colIndex) => {
-          const dist = Math.abs(colIndex - 8.5); // Center is between 8 and 9
+          const dist = Math.abs(colIndex - 8.5);
           const offsetY = -Math.round(Math.pow(dist, 1.7) * 0.42);
           return `transform: translateY(${offsetY}px);`;
         };
 
-        // 1. Left Wing Seats (Col 0..3)
         for (let c = 0; c < leftSeatsCount; c++) {
           const globalCol = c;
           const arcStyle = getArcTransform(globalCol);
-          // Left wing seats are booked audience seats
           leftDots += `
             <div 
               class="seat-dot booked" 
@@ -306,13 +264,11 @@
           `;
         }
 
-        // 2. Center Orchestra Seats (Col 4..13)
         for (let c = 0; c < centerSeatsCount; c++) {
           const globalCol = leftSeatsCount + c;
           const arcStyle = getArcTransform(globalCol);
 
           if (isPrimeCenterRow && realSeatIdx < realSeats.length) {
-            // This is a REAL database seat!
             const s = realSeats[realSeatIdx++];
             const isSelected = selectedSeatIds.has(s.id);
             let statusClass = "open";
@@ -337,7 +293,6 @@
               </div>
             `;
           } else {
-            // Filler center seat (booked)
             centerDots += `
               <div 
                 class="seat-dot booked" 
@@ -349,11 +304,9 @@
           }
         }
 
-        // 3. Right Wing Seats (Col 14..17)
         for (let c = 0; c < rightSeatsCount; c++) {
           const globalCol = leftSeatsCount + centerSeatsCount + c;
           const arcStyle = getArcTransform(globalCol);
-          // Right wing seats are booked audience seats
           rightDots += `
             <div 
               class="seat-dot booked" 
@@ -368,15 +321,10 @@
           <div class="seat-row">
             <span class="row-num">${rowNumber}</span>
             <div class="row-seats-track">
-              <!-- Left Wing Section -->
               ${leftDots}
-              <!-- Left Aisle -->
               <div class="auditorium-aisle"></div>
-              <!-- Center Orchestra Section -->
               ${centerDots}
-              <!-- Right Aisle -->
               <div class="auditorium-aisle"></div>
-              <!-- Right Wing Section -->
               ${rightDots}
             </div>
             <span class="row-num">${rowNumber}</span>
@@ -403,7 +351,6 @@
         selectedSeatIds.add(seatId);
       }
 
-      // Re-render dot classes
       eventSeats.forEach(s => {
         const el = document.getElementById(`seat-dot-${s.id}`);
         if (!el) return;
@@ -422,10 +369,6 @@
       updateFloatingPrice();
     }
 
-    /**
-     * Silently polls live seat status every 3 seconds.
-     * When 5-minute reservations expire, their amber locked dots automatically turn green in real time!
-     */
     async function refreshSeatsSilently(eventId) {
       try {
         const res = await fetch(`/api/events/${eventId}/seats`);
@@ -452,18 +395,15 @@
           el.onclick = () => toggleSeatSelection(s.id, s.status);
         });
 
-        // Update available seats counter on active timeline card
         const availCount = freshSeats.filter(s => s.status === "AVAILABLE").length;
         const cardAvailEl = document.querySelector(`#timeline-item-${eventId} .timeline-avail-label`);
         if (cardAvailEl) {
           cardAvailEl.innerText = `${availCount} SEATS AVAILABLE`;
         }
       } catch (e) {
-        // Silent fail on background poll
       }
     }
 
-    // Live sync seat status every 3 seconds to keep expired and released seats instantly updated
     setInterval(() => {
       if (activeEvent && !document.hidden) {
         refreshSeatsSilently(activeEvent.id);
@@ -497,7 +437,6 @@
 
       if (!activeEvent) return;
 
-      // If no seats selected yet, auto-select first available green seat for effortless one-click booking
       if (selectedSeatIds.size === 0) {
         const firstAvail = eventSeats.find(s => s.status === "AVAILABLE");
         if (firstAvail) {
@@ -550,12 +489,10 @@
         showToast(err.message, "danger");
         bookBtn.disabled = false;
         updateFloatingPrice();
-        // Refresh seats in case status changed
         loadSeatsForEvent(activeEvent.id);
       }
     }
 
-    // Initialize on page load
     loadEventsData();
   </script>
 </body>

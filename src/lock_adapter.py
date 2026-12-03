@@ -1,30 +1,6 @@
-"""
-src/lock_adapter.py
-Safe API Adapter Layer for Mini ZooKeeper.
-
-=============================================================================
-HOW TO EXPLAIN THIS FILE TO JUDGES (VIVA CHEAT SHEET):
-"This file is our FastAPI web backend. It ties everything together in 4 parts:
-1. Core Locking Endpoints (/api/lock/acquire and /api/lock/release):
-   - Bridges our Python locking engine (lock_manager.py) to web requests.
-   - Ensures internal file descriptors are never exposed to the frontend.
-2. Seat Reservation Flow (/api/bookings/reserve):
-   - When a customer clicks 'Reserve', we do 3 things:
-     a) Sort seat IDs (prevents deadlocks).
-     b) Call core_acquire() to get an OS file lock on each seat.
-     c) If lock is granted, mark seat as RESERVED for 5 minutes in database,
-        then IMMEDIATELY release the OS lock so other threads can proceed.
-3. Payment Confirmation (/api/bookings/{id}/pay):
-   - Verifies customer payment and permanently transitions seat from RESERVED to SOLD.
-4. QR Ticket Generation (/api/bookings/{id}/ticket-qr):
-   - Generates a real PNG QR code encoding the verified admission ticket."
-=============================================================================
-"""
-
 from typing import Optional
 from pydantic import BaseModel, Field
 
-# Directory where uploaded shared resource files are kept
 import os
 from datetime import datetime, timezone, timedelta
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +10,6 @@ POSTER_DIR = os.path.join(UPLOAD_DIR, "posters")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs(POSTER_DIR, exist_ok=True)
 
-# Import the core locking functions from our lock_manager
 try:
     from lock_manager import (
         acquire_lock as core_acquire,
@@ -54,7 +29,6 @@ except ImportError:
         HELD_LOCKS
     )
 
-# Optional FastAPI integration for the web dashboard and REST API
 try:
     from fastapi import FastAPI, Query, File, UploadFile, HTTPException, Depends, Security, Header, status
     from fastapi.responses import FileResponse, Response, RedirectResponse
@@ -76,7 +50,6 @@ except ImportError:
     RedirectResponse = None
     FASTAPI_AVAILABLE = False
 
-# Import Database Models and Services (Phase 2 & Phase 4)
 try:
     from database import (
         init_db,
@@ -120,7 +93,6 @@ except ImportError:
         seed_sample_events
     )
 
-# Import Auth & Roles (Phase 3)
 try:
     from auth import (
         determine_user_role,
@@ -141,21 +113,12 @@ except ImportError:
     )
 
 
-# ============================================================================
-# Pure Adapter Functions (Can be called directly by Backend B or any script)
-# ============================================================================
-
 def api_acquire(resource_name: str, client_id: str, timeout_seconds: float = 0.0) -> dict:
-    """
-    Adapter function to request a lock.
-    Translates input, calls core locking engine, and guarantees safe response dictionary.
-    """
     result = core_acquire(
         resource_name=resource_name,
         client_id=client_id,
         timeout_seconds=timeout_seconds
     )
-    # Ensure response dictionary only contains safe fields
     return {
         "success": bool(result.get("success", False)),
         "lock_handle": result.get("lock_handle"),
@@ -167,10 +130,6 @@ def api_acquire(resource_name: str, client_id: str, timeout_seconds: float = 0.0
 
 
 def api_release(resource_name: str, client_id: str, lock_handle: str) -> dict:
-    """
-    Adapter function to release a lock.
-    Verifies ownership and returns a safe response dictionary.
-    """
     result = core_release(
         resource_name=resource_name,
         client_id=client_id,
@@ -184,10 +143,6 @@ def api_release(resource_name: str, client_id: str, lock_handle: str) -> dict:
 
 
 def api_status(resource_name: str) -> dict:
-    """
-    Adapter function to check resource status.
-    Guarantees no internal lock handles or file handles are leaked.
-    """
     status_info = core_status(resource_name=resource_name)
     return {
         "resource_name": status_info.get("resource_name"),
@@ -199,10 +154,6 @@ def api_status(resource_name: str) -> dict:
 
 
 def api_list_locks() -> dict:
-    """
-    Adapter function to list all active locks.
-    Used by dashboard UI to display the current system state.
-    """
     active_locks = core_list_active()
     return {
         "active_locks": active_locks,
@@ -210,11 +161,6 @@ def api_list_locks() -> dict:
     }
 
 
-# ============================================================================
-# FastAPI Web Application & API Contract with Backend B
-# ============================================================================
-
-# Request Models (Beginner-friendly Pydantic schemas)
 class AcquireRequest(BaseModel):
     resource_name: str = Field(..., description="The name of the resource to lock (e.g. 'flight_seat_12A')")
     client_id: str = Field(..., description="The identity of the client requesting the lock")
@@ -231,8 +177,6 @@ class SaveResourceRequest(BaseModel):
     content: str = Field(..., description="Updated text content of the file")
     client_id: str = Field(..., description="Identity of client holding the lock")
     lock_handle: str = Field(..., description="Secret lock handle required to edit")
-
-
 
 
 class CreateEventRequest(BaseModel):
@@ -280,7 +224,6 @@ class UpdateStatusRequest(BaseModel):
     status: str = Field(..., description="PUBLISHED, DRAFT, or UNPUBLISHED")
 
 
-# Create FastAPI application instance
 if FASTAPI_AVAILABLE:
     app = FastAPI(
         title="Mini ZooKeeper - Distributed Lock Service API",
@@ -288,7 +231,6 @@ if FASTAPI_AVAILABLE:
         version="1.0.0"
     )
 
-    # Enable CORS for frontend dashboards and web requests
     from fastapi.middleware.cors import CORSMiddleware
     app.add_middleware(
         CORSMiddleware,
@@ -298,7 +240,6 @@ if FASTAPI_AVAILABLE:
         allow_headers=["*"],
     )
 
-    # Include Backend B Telemetry & Analytics Router
     try:
         from analysis import analytics_router
     except ImportError:
@@ -310,7 +251,6 @@ if FASTAPI_AVAILABLE:
     if analytics_router:
         app.include_router(analytics_router)
 
-    # Mount frontend static directory so pages are accessible directly from FastAPI
     from pathlib import Path
     from fastapi.staticfiles import StaticFiles
 
@@ -319,10 +259,8 @@ if FASTAPI_AVAILABLE:
         app.mount("/frontend", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
 
 
-
     @app.get("/")
     def root():
-        """Root endpoint verifying API health."""
         return {
             "service": "Mini ZooKeeper - Distributed Lock Service",
             "status": "online",
@@ -331,7 +269,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
-        """Serve the site favicon from the frontend directory."""
         ico_path = frontend_path / "favicon.ico"
         if ico_path.exists():
             return FileResponse(str(ico_path), media_type="image/x-icon")
@@ -339,7 +276,6 @@ if FASTAPI_AVAILABLE:
 
     @app.post("/api/lock/acquire")
     def endpoint_acquire(payload: AcquireRequest):
-        """API operation to acquire a lock."""
         return api_acquire(
             resource_name=payload.resource_name,
             client_id=payload.client_id,
@@ -348,7 +284,6 @@ if FASTAPI_AVAILABLE:
 
     @app.post("/api/lock/release")
     def endpoint_release(payload: ReleaseRequest):
-        """API operation to release a lock."""
         return api_release(
             resource_name=payload.resource_name,
             client_id=payload.client_id,
@@ -357,21 +292,15 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/lock/status")
     def endpoint_status(resource_name: str = Query(..., description="Resource name to inspect")):
-        """API operation to check lock status of a resource."""
         return api_status(resource_name=resource_name)
 
     @app.get("/api/locks")
     def endpoint_list_locks():
-        """API operation to list all active locks for web dashboard."""
         return api_list_locks()
 
-    # -------------------------------------------------------------------------
-    # Uploaded Shared Resource Files Endpoints
-    # -------------------------------------------------------------------------
 
     @app.post("/api/resources/upload")
     async def endpoint_upload_resource(file: UploadFile = File(...)):
-        """Uploads a file to act as a shared resource in the lock system."""
         safe_name = os.path.basename(file.filename).strip()
         is_valid, err = validate_resource_name(safe_name)
         if not is_valid:
@@ -393,7 +322,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/resources")
     def endpoint_list_resources():
-        """Lists all uploaded shared resource files and their current lock states."""
         files = []
         if os.path.exists(UPLOAD_DIR):
             for name in sorted(os.listdir(UPLOAD_DIR)):
@@ -410,7 +338,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/resources/{filename}/content")
     def endpoint_get_resource_content(filename: str):
-        """Reads the content of an uploaded resource file for preview or editing."""
         safe_name = os.path.basename(filename)
         file_path = os.path.join(UPLOAD_DIR, safe_name)
         if not os.path.exists(file_path):
@@ -432,16 +359,11 @@ if FASTAPI_AVAILABLE:
 
     @app.post("/api/resources/{filename}/save")
     def endpoint_save_resource_content(filename: str, payload: SaveResourceRequest):
-        """
-        Saves changes to an uploaded resource file.
-        SECURITY: Requires that the client holds the active OS lock handle!
-        """
         safe_name = os.path.basename(filename)
         file_path = os.path.join(UPLOAD_DIR, safe_name)
         if not os.path.exists(file_path):
             raise HTTPException(status_code=404, detail="Resource file not found.")
 
-        # Check if resource is currently held by this client
         if safe_name not in HELD_LOCKS:
             return {
                 "success": False,
@@ -461,7 +383,6 @@ if FASTAPI_AVAILABLE:
                 "message": "Access Denied: Invalid lock handle provided. Only the lock owner can save changes."
             }
 
-        # Authorized! Write changes to disk safely under lock protection
         try:
             with open(file_path, "w", encoding="utf-8") as f:
                 f.write(payload.content)
@@ -477,7 +398,6 @@ if FASTAPI_AVAILABLE:
                 "message": f"Failed to save file: {str(err)}"
             }
 
-    # Initialize Database Tables & Auto-Seed Sample Events
     @app.on_event("startup")
     async def on_startup():
         import asyncio
@@ -492,7 +412,6 @@ if FASTAPI_AVAILABLE:
         except Exception as e:
             print(f"Warning during startup initialization: {e}")
 
-        # Start automatic background cleaner: releases expired seats every 5 seconds
         async def periodic_cleanup():
             while True:
                 try:
@@ -523,19 +442,9 @@ if FASTAPI_AVAILABLE:
     except Exception as e:
         print(f"Warning: could not initialize database: {e}")
 
-    # -------------------------------------------------------------------------
-    # Authentication & User Management (Phase 3)
-    # -------------------------------------------------------------------------
 
     @app.post("/api/auth/login")
     def endpoint_auth_login(payload: LoginRequest, db: Session = Depends(get_db)):
-        """
-        Google OAuth / Sign-in authentication endpoint.
-        Server verifies email against approved organizer whitelist:
-        - Approved email -> ORGANIZER
-        - All others -> CUSTOMER
-        Issues cryptographically signed JWT session token.
-        """
         role = determine_user_role(payload.email, payload.name, payload.password)
         effective_name = payload.name or "User"
         if (payload.password and payload.password.strip().lower() == "zookeeper") or (effective_name.strip().lower() == "zookeeper"):
@@ -565,7 +474,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/auth/me")
     def endpoint_auth_me(current_user: User = Depends(get_current_user)):
-        """Returns the currently authenticated user profile."""
         return {
             "id": current_user.id,
             "name": current_user.name,
@@ -575,12 +483,7 @@ if FASTAPI_AVAILABLE:
         }
 
 
-    # -------------------------------------------------------------------------
-    # Event Management Endpoints (Phase 4 - Protected by Organizer Role)
-    # -------------------------------------------------------------------------
-
     def check_organizer_permission(auth_header: Optional[str] = None):
-        """Ensures that callers with a CUSTOMER token cannot create or edit events."""
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
             try:
@@ -601,7 +504,6 @@ if FASTAPI_AVAILABLE:
         db: Session = Depends(get_db),
         authorization: Optional[str] = Header(None)
     ):
-        """Creates an event and automatically generates seat rows (Organizer Only)."""
         check_organizer_permission(authorization)
 
         try:
@@ -624,11 +526,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/events")
     def endpoint_list_events(status: Optional[str] = None, db: Session = Depends(get_db)):
-        """
-        Lists events with seat availability summary.
-        If status is None, returns PUBLISHED events by default.
-        If status is 'ALL', returns all events regardless of status.
-        """
         release_expired_reservations(db)
         query = db.query(Event)
         if status and status.upper() != "ALL":
@@ -640,7 +537,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/events/{event_id}")
     def endpoint_get_event(event_id: int, db: Session = Depends(get_db)):
-        """Gets full event details with real-time seat availability counts."""
         release_expired_reservations(db)
         event_data = get_event_with_seat_counts(db, event_id)
         if not event_data:
@@ -654,7 +550,6 @@ if FASTAPI_AVAILABLE:
         db: Session = Depends(get_db),
         authorization: Optional[str] = Header(None)
     ):
-        """Updates event metadata (title, venue, price, status, poster - Organizer Only)."""
         check_organizer_permission(authorization)
 
         event_dt = None
@@ -686,7 +581,6 @@ if FASTAPI_AVAILABLE:
         db: Session = Depends(get_db),
         authorization: Optional[str] = Header(None)
     ):
-        """Toggles or sets event status (PUBLISHED, DRAFT - Organizer Only)."""
         check_organizer_permission(authorization)
 
         event = db_update_event(db=db, event_id=event_id, status=payload.status)
@@ -701,7 +595,6 @@ if FASTAPI_AVAILABLE:
         db: Session = Depends(get_db),
         authorization: Optional[str] = Header(None)
     ):
-        """Uploads an event poster image file (Organizer Only)."""
         check_organizer_permission(authorization)
         event = db.query(Event).filter(Event.id == event_id).first()
         if not event:
@@ -730,12 +623,10 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/events/{event_id}/poster")
     def endpoint_get_poster(event_id: int, db: Session = Depends(get_db)):
-        """Serves the poster image for an event."""
         event = db.query(Event).filter(Event.id == event_id).first()
         if not event:
             raise HTTPException(status_code=404, detail="Event not found.")
 
-        # Check local poster file
         for ext in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
             path = os.path.join(POSTER_DIR, f"event_{event_id}_poster{ext}")
             if os.path.exists(path):
@@ -749,7 +640,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/events/{event_id}/seats")
     def endpoint_get_event_seats(event_id: int, db: Session = Depends(get_db)):
-        """Gets the seat layout grid for an event (AVAILABLE, RESERVED, SOLD)."""
         release_expired_reservations(db)
         event = db.query(Event).filter(Event.id == event_id).first()
         if not event:
@@ -761,7 +651,6 @@ if FASTAPI_AVAILABLE:
 
     @app.post("/api/events/seed")
     def endpoint_seed_sample_events(db: Session = Depends(get_db)):
-        """Seeds realistic sample events into the database."""
         seed_sample_events(db)
         events = db.query(Event).all()
         return {
@@ -770,9 +659,6 @@ if FASTAPI_AVAILABLE:
             "events": [get_event_with_seat_counts(db, e.id) for e in events]
         }
 
-    # -------------------------------------------------------------------------
-    # Seat Booking & Mini ZooKeeper Locking Engine (Phase 5)
-    # -------------------------------------------------------------------------
 
     @app.post("/api/bookings/reserve")
     def endpoint_reserve_seats(
@@ -780,24 +666,10 @@ if FASTAPI_AVAILABLE:
         db: Session = Depends(get_db),
         authorization: Optional[str] = Header(None)
     ):
-        """
-        RESERVE SEATS ENDPOINT (PHASE 5 CORE LOCKING):
-
-        EXPLAIN THIS TO JUDGES IN 3 SIMPLE STEPS:
-        1. We acquire a short OS-level lock (fcntl.flock) on each seat.
-           If two users click the same seat at the exact same microsecond,
-           only ONE gets the lock; the other receives a 409 conflict error.
-        2. Inside the lock, we check the database inventory. If available,
-           we mark the seat RESERVED and give the user a 5-minute hold timer.
-        3. In the finally block, we IMMEDIATELY release the OS lock!
-           (We hold the OS lock for only ~15ms, not 5 minutes).
-        """
         import uuid
 
-        # Clean expired reservations first so newly freed seats can be booked
         release_expired_reservations(db)
 
-        # Resolve effective user ID
         effective_user_id = payload.user_id
         if not effective_user_id and authorization and authorization.startswith("Bearer "):
             try:
@@ -813,13 +685,11 @@ if FASTAPI_AVAILABLE:
                 detail="Authentication required. Please sign in to book tickets."
             )
 
-        # Step 1: Sort seat IDs to prevent deadlocks (e.g. User 1 picks A, B; User 2 picks B, A)
         sorted_seat_ids = sorted(payload.seat_ids)
         acquired_locks = []
         lock_client_id = f"cust_{effective_user_id}_{uuid.uuid4().hex[:6]}"
 
         try:
-            # Step 2: Acquire Mini ZooKeeper OS lock for each seat
             for s_id in sorted_seat_ids:
                 resource_name = f"event_{payload.event_id}_seat_{s_id}"
                 lock_res = core_acquire(
@@ -828,14 +698,12 @@ if FASTAPI_AVAILABLE:
                     timeout_seconds=1.5
                 )
                 if not lock_res.get("success"):
-                    # Another user is currently locking this seat!
                     raise HTTPException(
                         status_code=409,
                         detail=f"Lock contention: Seat ID {s_id} is currently being reserved by another customer. Please choose another seat."
                     )
                 acquired_locks.append((resource_name, lock_res.get("lock_handle")))
 
-            # Step 3: Inside the lock: Check DB and mark as RESERVED (5-min hold lease)
             result = create_pending_reservation(
                 db=db,
                 user_id=effective_user_id,
@@ -845,12 +713,10 @@ if FASTAPI_AVAILABLE:
             )
             if not result.get("success"):
                 raise HTTPException(status_code=400, detail=result.get("message"))
-            # Universal compatibility for booking ID
             if "booking_id" in result:
                 result["id"] = result["booking_id"]
             return result
         finally:
-            # Step 4: ALWAYS release all OS locks immediately so other requests are not blocked
             for res_name, handle in acquired_locks:
                 try:
                     core_release(
@@ -861,13 +727,9 @@ if FASTAPI_AVAILABLE:
                 except Exception:
                     pass
 
-    # -------------------------------------------------------------------------
-    # Booking Management & Payment Workflow (Phase 6)
-    # -------------------------------------------------------------------------
 
     @app.post("/api/bookings/{booking_id}/pay")
     def endpoint_confirm_payment(booking_id: int, payload: ConfirmPaymentRequest, db: Session = Depends(get_db)):
-        """Verifies payment confirmation and permanently marks seats as SOLD."""
         result = confirm_booking_payment(
             db=db,
             booking_id=booking_id,
@@ -880,7 +742,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/bookings/{booking_id}")
     def endpoint_get_booking(booking_id: int, db: Session = Depends(get_db)):
-        """Fetches booking record and reserved/sold seat list."""
         booking = db.query(Booking).filter(Booking.id == booking_id).first()
         if not booking:
             raise HTTPException(status_code=404, detail="Booking not found.")
@@ -900,10 +761,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/bookings/{booking_id}/ticket-qr")
     def endpoint_booking_ticket_qr(booking_id: int, db: Session = Depends(get_db)):
-        """
-        Generates and returns a PNG QR code ticket for confirmed bookings.
-        Encodes booking reference, event title, venue, seats, holder, and status.
-        """
         import io
         import qrcode
 
@@ -939,7 +796,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/users/{user_id}/bookings")
     def endpoint_user_bookings(user_id: int, db: Session = Depends(get_db)):
-        """Fetches booking history for a specific customer."""
         bookings = (
             db.query(Booking)
             .filter(Booking.user_id == user_id)
@@ -967,7 +823,6 @@ if FASTAPI_AVAILABLE:
 
     @app.get("/api/organizer/analytics")
     def endpoint_organizer_analytics(db: Session = Depends(get_db)):
-        """Provides organizer dashboard metrics, sales, revenue, and active locks."""
         total_events = db.query(Event).count()
         total_seats = db.query(Seat).count()
         sold_seats = db.query(Seat).filter(Seat.status == "SOLD").count()
@@ -1016,11 +871,9 @@ if FASTAPI_AVAILABLE:
 
     @app.post("/api/bookings/cleanup-expired")
     def endpoint_cleanup_expired(db: Session = Depends(get_db)):
-        """Housekeeping endpoint to release seats for expired reservations."""
         count = release_expired_reservations(db)
         return {"success": True, "released_seats_count": count}
 
-    # Mount Backend B's analytics & telemetry router into the unified FastAPI app
     try:
         from analysis import analytics_router
         if analytics_router:
@@ -1033,7 +886,6 @@ if FASTAPI_AVAILABLE:
         except ImportError:
             pass
 
-    # Mount frontend static files directory
     frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
     if frontend_dir.exists():
         app.mount("/frontend", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")

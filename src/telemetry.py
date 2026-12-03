@@ -1,21 +1,14 @@
-"""
-src/telemetry.py
-Backend B: Logging and Telemetry for Mini ZooKeeper
-"""
-
 import csv
 import json
 import os
 from datetime import datetime
 from pathlib import Path
 
-# Try to import fcntl for process-safe file locking (standard on macOS and Linux)
 try:
     import fcntl
 except ImportError:
     fcntl = None
 
-# The exact 9 fields agreed upon for the CSV log
 FIELDNAMES = [
     "request_id",
     "client_id",
@@ -28,21 +21,14 @@ FIELDNAMES = [
     "hold_ms",
 ]
 
-# Allowed event statuses
 VALID_STATUSES = {"requested", "acquired", "released", "timed_out", "failed"}
 
 
 def record_event(event_dict, filepath="data/locks.csv"):
-    """
-    Appends a single telemetry event to the CSV log file safely.
-    Handles process-safety, validation rules, and missing timestamps.
-    """
-    # 1. Validate status
     status = event_dict.get("status", "failed")
     if status not in VALID_STATUSES:
         status = "failed"
 
-    # 2. Rule: wait_ms must never be negative
     raw_wait = event_dict.get("wait_ms")
     if raw_wait in ("", None):
         wait_ms = "" if status == "released" else 0
@@ -52,7 +38,6 @@ def record_event(event_dict, filepath="data/locks.csv"):
         except (ValueError, TypeError):
             wait_ms = 0
 
-    # 3. Rule: hold_ms should only be recorded for successfully released locks
     raw_hold = event_dict.get("hold_ms", "")
     if status == "released" and raw_hold not in ("", None):
         try:
@@ -60,9 +45,8 @@ def record_event(event_dict, filepath="data/locks.csv"):
         except (ValueError, TypeError):
             hold_ms = 0
     else:
-        hold_ms = ""  # Empty for non-released events
+        hold_ms = ""
 
-    # 4. Handle missing timestamps gracefully (default to empty string "")
     row = {
         "request_id": str(event_dict.get("request_id", "")),
         "client_id": str(event_dict.get("client_id", "")),
@@ -75,7 +59,6 @@ def record_event(event_dict, filepath="data/locks.csv"):
         "hold_ms": hold_ms,
     }
 
-    # 5. Ensure directory exists (use writable /tmp fallback on Vercel serverless)
     file_path = Path(filepath)
     if os.getenv("VERCEL") and not file_path.is_absolute():
         tmp_path = Path("/tmp") / file_path.name
@@ -84,31 +67,25 @@ def record_event(event_dict, filepath="data/locks.csv"):
         file_path = tmp_path
     file_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # 6. Open file and use file locking to prevent corrupt writes across processes
     with open(file_path, mode="a", newline="", encoding="utf-8") as f:
         if fcntl:
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX)  # Acquire exclusive lock
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
         try:
-            # Check current end-of-file position after acquiring the lock
             f.seek(0, os.SEEK_END)
             write_header = f.tell() == 0
             writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
             if write_header:
                 writer.writeheader()
             writer.writerow(row)
-            f.flush()  # Ensure data is written to disk
+            f.flush()
         finally:
             if fcntl:
-                fcntl.flock(f.fileno(), fcntl.LOCK_UN)  # Release lock
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
     return row
 
 
 def export_to_json(csv_path="data/locks.csv", json_path="data/locks.json"):
-    """
-    Reads the CSV log and saves the data as a clean JSON file.
-    Returns the list of records.
-    """
     records = []
     csv_file = Path(csv_path)
 
@@ -116,7 +93,6 @@ def export_to_json(csv_path="data/locks.csv", json_path="data/locks.json"):
         with open(csv_file, mode="r", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                # Convert numbers back to int where appropriate
                 if row.get("wait_ms") not in ("", None):
                     try:
                         row["wait_ms"] = int(row["wait_ms"])
@@ -149,10 +125,6 @@ def emit_event(
     released_at=None,
     filepath="data/locks.csv",
 ):
-    """
-    Convenience function for Backend A to emit events with minimal boilerplate.
-    Automatically assigns ISO timestamps when not explicitly provided.
-    """
     now_iso = datetime.now().isoformat()
     if requested_at is None and status == "requested":
         requested_at = now_iso
