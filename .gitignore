@@ -23,4 +23,6 @@ data/*.db-wal
 uploaded_resources/*
 !uploaded_resources/.gitkeep
 !uploaded_resources/posters/.gitkeep
-vercel.json/
+
+# Vercel configuration
+vercel.json
